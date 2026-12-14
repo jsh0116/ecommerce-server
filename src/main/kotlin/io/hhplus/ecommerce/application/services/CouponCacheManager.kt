@@ -116,6 +116,14 @@ class CouponCacheManager(
     // === 초기화 메서드 ===
 
     /**
+     * quota 키가 없을 때만 DB 총수량으로 채운다 (SETNX).
+     * 쿠폰 생성 API가 없어 initializeCoupon을 부르는 곳이 없으므로 발급 시점에 지연 초기화한다.
+     */
+    fun ensureQuota(couponId: Long, totalQuantity: Int) {
+        redisTemplate.opsForValue().setIfAbsent(getQuotaKey(couponId), totalQuantity.toString(), TTL_DAYS, TimeUnit.DAYS)
+    }
+
+    /**
      * 쿠폰 캐시 초기화
      *
      * 새로운 쿠폰 생성 시 또는 수량 리셋 시 호출

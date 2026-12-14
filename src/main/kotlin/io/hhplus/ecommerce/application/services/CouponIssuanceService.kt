@@ -74,6 +74,10 @@ class CouponIssuanceService(
         couponCacheManager.initializeCoupon(couponId, totalQuantity)
     }
 
+    fun ensureQuota(couponId: Long, totalQuantity: Int) {
+        couponCacheManager.ensureQuota(couponId, totalQuantity)
+    }
+
     /**
      * 쿠폰 현재 발급 상태 조회
      *

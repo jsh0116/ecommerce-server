@@ -94,6 +94,7 @@ class CouponJpaEntity(
 @Entity
 @Table(
     name = "user_coupons",
+    uniqueConstraints = [UniqueConstraint(name = "uk_user_coupons_user_coupon", columnNames = ["user_id", "coupon_id"])],
     indexes = [
         Index(name = "idx_user_coupons_user_status", columnList = "user_id,status"),
         Index(name = "idx_user_coupons_valid", columnList = "is_active,valid_from,valid_until")

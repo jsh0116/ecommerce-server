@@ -195,7 +195,8 @@ class CouponUseCase(
         // 1. 쿠폰 정보 조회
         val coupon = couponService.getById(couponId)
 
-        // 2. Redis에 발급 기록 (INCR - 원자적 증가)
+        // 2. Redis에 발급 기록 (INCR - 원자적 증가). quota 키가 없으면 DB 총수량으로 채운다.
+        couponIssuanceService.ensureQuota(couponId, coupon.totalQuantity)
         couponIssuanceService.recordIssuance(couponId, userId)
 
         // 3. DB에 UserCoupon 저장
