@@ -3,12 +3,14 @@ package io.hhplus.ecommerce.infrastructure.persistence.adapter
 import io.hhplus.ecommerce.domain.Coupon
 import io.hhplus.ecommerce.domain.CouponType
 import io.hhplus.ecommerce.domain.UserCoupon
+import io.hhplus.ecommerce.exception.CouponException
 import io.hhplus.ecommerce.infrastructure.repositories.CouponRepository
 import io.hhplus.ecommerce.infrastructure.persistence.repository.CouponJpaRepository
 import io.hhplus.ecommerce.infrastructure.persistence.repository.UserCouponJpaRepository
 import io.hhplus.ecommerce.infrastructure.persistence.entity.CouponJpaEntity
 import io.hhplus.ecommerce.infrastructure.persistence.entity.UserCouponJpaEntity
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 
 /**
  * CouponRepository JPA 어댑터
@@ -38,9 +40,23 @@ class CouponRepositoryAdapter(
         return userCouponJpaRepository.findByUserIdAndCouponId(userId, couponId)?.toDomain()
     }
 
+    /**
+     * 도메인 UserCoupon에는 id가 없으므로 (userId, couponId)로 기존 행을 찾아 갱신한다.
+     * 없을 때만 INSERT. 예전에는 항상 INSERT해서 사용 처리 시 AVAILABLE 행이 남았다.
+     */
     override fun saveUserCoupon(userCoupon: UserCoupon) {
-        val entity = userCoupon.toEntity()
-        userCouponJpaRepository.save(entity)
+        val existing = userCouponJpaRepository.findByUserIdAndCouponId(userCoupon.userId, userCoupon.couponId)
+        if (existing == null) {
+            userCouponJpaRepository.save(userCoupon.toEntity())
+            return
+        }
+        // AVAILABLE로 저장하는 건 발급뿐이다. 행이 이미 있으면 재발급이므로 막는다 (Redis 발급 기록 유실 대비).
+        if (userCoupon.status == "AVAILABLE") throw CouponException.AlreadyIssuedCoupon()
+        existing.status = userCoupon.status
+        existing.usedAt = userCoupon.usedAt
+        existing.validUntil = userCoupon.expiresAt
+        existing.updatedAt = LocalDateTime.now()
+        userCouponJpaRepository.save(existing)
     }
 
     override fun findUserCouponByCouponId(userId: Long, couponId: Long): UserCoupon? {
